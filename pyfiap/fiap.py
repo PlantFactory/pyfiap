@@ -4,8 +4,8 @@
 # Copyright 2016, Hiromasa Ihara
 # Licensed under the MIT license.
 
-# note:suds-jurko
-from suds.client import Client
+# SOAP client library: suds
+from suds.client import Client, Builder
 import uuid
 from datetime import *
 
@@ -13,6 +13,11 @@ from datetime import *
 from suds.transport.http import HttpTransport
 import gzip
 from io import BytesIO
+
+# Preserve the SOAP object initialization behavior of suds-jurko.
+class AlwaysInitializeBuilder(Builder):
+  def skip_value(self, type):
+    return False
 
 class GzipTransport(HttpTransport) :
   def send(self, request):
@@ -28,6 +33,9 @@ class GzipTransport(HttpTransport) :
 class APP() :
   def __init__(self, wsdl_url) :
     self.soap_client = Client(wsdl_url, transport=GzipTransport())
+    self.soap_client.factory.builder = AlwaysInitializeBuilder(
+      self.soap_client.factory.builder.resolver
+    )
 
   def fetch_latest(self, point_ids) :
     if type(point_ids) != list :
@@ -124,6 +132,8 @@ class APP() :
       data = [data]
     # build request
     transport_rq = self.soap_client.factory.create('ns0:transport')
+    # Omit the optional header to avoid invalid SOAP elements.
+    transport_rq.header = None
     for (point_id, value, time) in data :
       point = self.soap_client.factory.create('ns0:point')
       value_ = self.soap_client.factory.create('ns0:value')
