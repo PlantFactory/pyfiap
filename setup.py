@@ -3,7 +3,7 @@
 from setuptools import setup, find_packages
 
 __author__  = 'miettal'
-__version__ = '0.1.0'
+__version__ = '0.1.1'
 __license__ = 'MIT'
 
 
@@ -17,5 +17,5 @@ setup(
     url              = 'https://github.com/PlantFactory/pyfiap',
     keywords         = 'python fiap ieee1888',
     packages         = find_packages(),
-    install_requires = ['suds-jurko'],
+    install_requires = ['suds>=1.1.0'],
 )
