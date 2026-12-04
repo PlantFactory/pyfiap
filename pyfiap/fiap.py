@@ -106,18 +106,7 @@ class APP() :
         raise Exception(transport_rs.header.error.value)
 
       # add point_data
-      if 'point_set' in dir(transport_rs.body) :
-        for point_set_child in transport_rs.body.point_set:
-          data += concat_point_set(point_set_child)
-
-      for point in transport_rs.body.point:
-        point_id = point._id
-        if 'value' in dir(point) :
-          for value in point.value :
-            data.append({
-              "point_id":point_id,
-              "value":value.value,
-              "time":value._time})
+      data += concat_point_set(getattr(transport_rs, 'body', None))
 
       # set next cursor
       if '_cursor' in dir(transport_rs.header.query) :
@@ -151,21 +140,29 @@ class APP() :
     else :
       raise Exception(transport_rs.header.error.value)
 
+
 def concat_point_set(point_set) :
   values = []
-  if 'point_set' in point_set :
-    for point_set_child in point_set.point_set:
-      values += concat_point_set(point_set_child)
 
-  for point_child in point_set.point :
-    point_id = point_child._id
-    for value in point.value :
-      values.append({"point_id":point_id,
-        "value":value.value,
-        "time":value._time})
+  # Recursively collect values from nested point sets.
+  for point_set_child in getattr(point_set, 'point_set', None) or [] :
+    values += concat_point_set(point_set_child)
+
+  # Collect values from points, skipping missing measurements.
+  for point in getattr(point_set, 'point', None) or [] :
+    for value in getattr(point, 'value', None) or [] :
+      measurement = getattr(value, 'value', None)
+
+      if measurement is None :
+        continue
+
+      values.append({
+        "point_id": point._id,
+        "value": measurement,
+        "time": value._time
+      })
 
   return values
-
 
 if __name__ == "__main__" :
   import pprint
